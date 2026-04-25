@@ -21,4 +21,6 @@ public class Asset {
     @Column (nullable = false)
     private String name;
 
+    @Column(name = "coin_gecko_id")
+    private String coinGeckoId;
 }

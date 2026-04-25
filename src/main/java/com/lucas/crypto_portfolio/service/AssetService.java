@@ -10,13 +10,27 @@ import com.lucas.crypto_portfolio.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
 @Service
 @RequiredArgsConstructor
 public class AssetService {
     private final AssetRepository assetRepository;
     private final TransactionRepository transactionRepository;
 
+    public List<Asset> getAllAssets() {
+        return assetRepository.findAll()
+                .stream()
+                .sorted(Comparator.comparing(Asset::getSymbol, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
     public Asset createAsset(Asset asset) {
+         asset.setSymbol(normalizeSymbol(asset.getSymbol()));
+         asset.setCoinGeckoId(normalizeCoinGeckoId(asset.getCoinGeckoId()));
+
          assetRepository.findBySymbol(asset.getSymbol())
                  .ifPresent(existing -> {
                      throw new AssetAlreadyExistsException(asset.getSymbol());
@@ -29,16 +43,22 @@ public class AssetService {
                 .orElseThrow(() -> new AssetNotFoundException(id));
 
         if (asset.getSymbol() != null && !asset.getSymbol().equalsIgnoreCase(existingAsset.getSymbol())) {
-            assetRepository.findBySymbol(asset.getSymbol())
+            String normalizedSymbol = normalizeSymbol(asset.getSymbol());
+
+            assetRepository.findBySymbol(normalizedSymbol)
                     .filter(foundAsset -> !foundAsset.getId().equals(existingAsset.getId()))
                     .ifPresent(foundAsset -> {
-                        throw new AssetAlreadyExistsException(asset.getSymbol());
+                        throw new AssetAlreadyExistsException(normalizedSymbol);
                     });
-            existingAsset.setSymbol(asset.getSymbol());
+            existingAsset.setSymbol(normalizedSymbol);
         }
 
         if (asset.getName() != null) {
             existingAsset.setName(asset.getName());
+        }
+
+        if (asset.getCoinGeckoId() != null) {
+            existingAsset.setCoinGeckoId(normalizeCoinGeckoId(asset.getCoinGeckoId()));
         }
 
         return assetRepository.save(existingAsset);
@@ -53,5 +73,13 @@ public class AssetService {
         }
 
         assetRepository.delete(asset);
+    }
+
+    private String normalizeSymbol(String symbol) {
+        return symbol == null ? null : symbol.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String normalizeCoinGeckoId(String coinGeckoId) {
+        return coinGeckoId == null ? null : coinGeckoId.trim().toLowerCase(Locale.ROOT);
     }
 }

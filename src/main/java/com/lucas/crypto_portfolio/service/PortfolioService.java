@@ -49,8 +49,10 @@ public class PortfolioService {
             Long assetId = transaction.getAsset().getId();
 
             assetMap.putIfAbsent(assetId, new AssetAggregation(
+                    assetId,
                     transaction.getAsset().getSymbol(),
-                    transaction.getAsset().getName()
+                    transaction.getAsset().getName(),
+                    transaction.getAsset().getCoinGeckoId()
             ));
 
             AssetAggregation aggregation = assetMap.get(assetId);
@@ -74,7 +76,9 @@ public class PortfolioService {
                 BigDecimal averageBuyPrice = totalBuyQuantity.compareTo(BigDecimal.ZERO) > 0
                         ? totalBuyCost.divide(totalBuyQuantity, DIVISION_SCALE, RoundingMode.HALF_UP)
                         : BigDecimal.ZERO;
-                BigDecimal currentPrice = BigDecimal.valueOf(cryptoPriceService.getCurrentPriceInUsd(aggregation.symbol));
+                BigDecimal currentPrice = BigDecimal.valueOf(
+                        cryptoPriceService.getCurrentPriceInUsd(aggregation.symbol, aggregation.coinGeckoId)
+                );
 
                 BigDecimal investedValue = quantity.multiply(averageBuyPrice);
                 BigDecimal currentValue = quantity.multiply(currentPrice);
@@ -89,6 +93,7 @@ public class PortfolioService {
 
                 response.add(
                         new PortfolioAssetResponse(
+                                aggregation.assetId,
                                 aggregation.symbol,
                                 aggregation.name,
                                 roundValue(quantity, QUANTITY_SCALE),
@@ -111,15 +116,19 @@ public class PortfolioService {
     }
 
     private static class AssetAggregation {
+        private Long assetId;
         private String symbol;
         private String name;
+        private String coinGeckoId;
         private double quantity;
         private double totalBuyQuantity;
         private double totalBuyCost;
 
-        public AssetAggregation(String symbol, String name) {
+        public AssetAggregation(Long assetId, String symbol, String name, String coinGeckoId) {
+            this.assetId = assetId;
             this.symbol = symbol;
             this.name = name;
+            this.coinGeckoId = coinGeckoId;
         }
     }
 }

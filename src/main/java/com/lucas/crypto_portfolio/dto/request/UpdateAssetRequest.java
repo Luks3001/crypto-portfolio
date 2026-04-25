@@ -4,14 +4,21 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record UpdateAssetRequest(
-        @Size(min = 2, max = 10, message = "O símbolo deve ter entre 2 e 10 caracteres")
+        @Size(min = 2, max = 10, message = "O simbolo deve ter entre 2 e 10 caracteres")
         @Pattern(
                 regexp = "^[A-Z0-9]+$",
-                message = "O símbolo deve conter apenas letras maiúsculas e números"
+                message = "O simbolo deve conter apenas letras maiusculas e numeros"
         )
         String symbol,
 
         @Size(min = 2, max = 100, message = "O nome deve ter entre 2 e 100 caracteres")
-        String name
+        String name,
+
+        @Size(min = 2, max = 100, message = "O coinGeckoId deve ter entre 2 e 100 caracteres")
+        @Pattern(
+                regexp = "^[a-z0-9-]+$",
+                message = "O coinGeckoId deve conter apenas letras minusculas, numeros e hifen"
+        )
+        String coinGeckoId
 ) {
 }

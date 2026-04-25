@@ -25,6 +25,7 @@ public class CryptoPriceService {
             "BTC", "bitcoin",
             "ETH", "ethereum",
             "SOL", "solana",
+            "XRP", "ripple",
             "BNB", "binancecoin",
             "ADA", "cardano"
     );
@@ -38,13 +39,13 @@ public class CryptoPriceService {
     @Value("${crypto.price.coingecko.base-url:https://api.coingecko.com/api/v3}")
     private String coinGeckoBaseUrl;
 
-    @Cacheable(value = "cryptoPrices", key = "#symbol.toUpperCase()")
-    public Double getCurrentPriceInUsd(String symbol) {
+    @Cacheable(value = "cryptoPrices", key = "#symbol.toUpperCase() + ':' + (#coinGeckoId == null ? '' : #coinGeckoId.toLowerCase())")
+    public Double getCurrentPriceInUsd(String symbol, String coinGeckoId) {
         String normalizedSymbol = normalizeSymbol(symbol);
-        String coinGeckoId = resolveCoinGeckoId(normalizedSymbol);
+        String resolvedCoinGeckoId = resolveCoinGeckoId(normalizedSymbol, coinGeckoId);
 
         try {
-            log.info("Buscando preço na API externa para: {}", normalizedSymbol);
+            log.info("Buscando preco na API externa para: {}", normalizedSymbol);
 
             RestClient restClient = restClientBuilder
                     .baseUrl(coinGeckoBaseUrl)
@@ -53,17 +54,17 @@ public class CryptoPriceService {
             Map<String, Map<String, Double>> response = restClient.get()
                     .uri(uriBuilder -> uriBuilder
                             .path("/simple/price")
-                            .queryParam("ids", coinGeckoId)
+                            .queryParam("ids", resolvedCoinGeckoId)
                             .queryParam("vs_currencies", "usd")
                             .build())
                     .retrieve()
                     .body(PRICE_RESPONSE_TYPE);
 
-            if (response == null || !response.containsKey(coinGeckoId)) {
+            if (response == null || !response.containsKey(resolvedCoinGeckoId)) {
                 throw new CryptoPriceUnavailableException(normalizedSymbol);
             }
 
-            Double currentPrice = response.get(coinGeckoId).get("usd");
+            Double currentPrice = response.get(resolvedCoinGeckoId).get("usd");
             if (currentPrice == null) {
                 throw new CryptoPriceUnavailableException(normalizedSymbol);
             }
@@ -74,12 +75,16 @@ public class CryptoPriceService {
         }
     }
 
-    private String resolveCoinGeckoId(String symbol) {
-        String coinGeckoId = SYMBOL_TO_COINGECKO_ID.get(symbol);
-        if (coinGeckoId == null) {
+    private String resolveCoinGeckoId(String symbol, String coinGeckoId) {
+        if (coinGeckoId != null && !coinGeckoId.isBlank()) {
+            return normalizeCoinGeckoId(coinGeckoId);
+        }
+
+        String fallbackCoinGeckoId = SYMBOL_TO_COINGECKO_ID.get(symbol);
+        if (fallbackCoinGeckoId == null) {
             throw new UnsupportedCryptoAssetException(symbol);
         }
-        return coinGeckoId;
+        return fallbackCoinGeckoId;
     }
 
     private String normalizeSymbol(String symbol) {
@@ -87,5 +92,9 @@ public class CryptoPriceService {
             throw new UnsupportedCryptoAssetException(symbol);
         }
         return symbol.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String normalizeCoinGeckoId(String coinGeckoId) {
+        return coinGeckoId.trim().toLowerCase(Locale.ROOT);
     }
 }

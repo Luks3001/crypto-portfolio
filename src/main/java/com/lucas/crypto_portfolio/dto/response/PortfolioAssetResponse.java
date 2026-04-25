@@ -1,6 +1,7 @@
 package com.lucas.crypto_portfolio.dto.response;
 
 public record PortfolioAssetResponse(
+        Long assetId,
         String symbol,
         String name,
         Double quantity,
