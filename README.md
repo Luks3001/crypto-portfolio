@@ -1,20 +1,17 @@
 # Crypto Portfolio API
 
-API REST em Java com Spring Boot para gerenciamento de carteira de criptomoedas.
+API REST em Java com Spring Boot para gerenciamento de carteira de criptomoedas. O projeto permite autenticação com JWT, cadastro de ativos, registro de transações de compra e venda e consulta consolidada do portfólio do usuário autenticado.
 
-## Funcionalidades
+## O que a API faz
 
-- cadastro de usuarios
-- autenticacao com JWT
-- cadastro, listagem, edicao e exclusao de ativos
-- registro, edicao e exclusao de transacoes de compra e venda
-- atualizacao e exclusao do usuario autenticado
-- consulta de portfolio do usuario autenticado
-- calculo de valor investido, valor atual, lucro/prejuizo e percentual de retorno
-- integracao com a API publica da CoinGecko para preco atual
-- documentacao interativa com Swagger/OpenAPI
+- registra usuários e autentica com JWT
+- permite cadastrar, listar, editar e excluir ativos
+- permite registrar, editar e excluir transações
+- calcula posição consolidada da carteira por ativo
+- consulta preço atual via CoinGecko
+- expõe documentação interativa com Swagger
 
-## Tecnologias
+## Stack
 
 - Java 17
 - Spring Boot 4
@@ -28,107 +25,63 @@ API REST em Java com Spring Boot para gerenciamento de carteira de criptomoedas.
 - Bean Validation
 - Spring Cache
 - Springdoc OpenAPI / Swagger UI
-- Maven
+- Maven Wrapper
 
-## Endpoints
+## Endpoints principais
 
-### Autenticacao
+### Públicos
 
 - `POST /auth/register`
 - `POST /auth/login`
 
-### Usuario autenticado
-
-- `PATCH /users/me`
-- `DELETE /users/me`
-
-### Ativos
+### Protegidos
 
 - `GET /assets`
 - `POST /assets`
 - `PATCH /assets/{id}`
 - `DELETE /assets/{id}`
-
-### Transacoes
-
 - `POST /transactions?assetId={id}`
 - `PATCH /transactions/{id}`
 - `DELETE /transactions/{id}`
-
-Cada transacao e vinculada ao usuario autenticado no token.
-
-### Portfolio
-
 - `GET /portfolio/me`
-
-## Seguranca
-
-O projeto usa:
-
-- autenticacao com JWT
-- senhas criptografadas com BCrypt
-- rotas protegidas com Spring Security
-- sessao stateless
-- CORS liberado apenas para `http://localhost:5173` e `http://127.0.0.1:5173`
-
-Rotas publicas:
-
-- `POST /auth/register`
-- `POST /auth/login`
-- Swagger
-
-Rotas protegidas:
-
-- `GET /assets`
-- `POST /assets`
-- `PATCH /assets/{id}`
-- `DELETE /assets/{id}`
-- `GET /portfolio/me`
-- `POST /transactions?assetId={id}`
-- `PATCH /transactions/{id}`
-- `DELETE /transactions/{id}`
 - `PATCH /users/me`
 - `DELETE /users/me`
 
-## Swagger
-
-Com a aplicacao rodando:
+As rotas protegidas exigem o header:
 
 ```text
-http://localhost:8080/swagger-ui.html
+Authorization: Bearer <token>
 ```
 
-Fluxo recomendado:
+## Requisitos
 
-1. Criar usuario em `POST /auth/register`
-2. Fazer login em `POST /auth/login`
-3. Copiar o token retornado
-4. Clicar em `Authorize`
-5. Colar apenas o JWT
-6. Testar as rotas protegidas
+- Java 17 ou superior
+- PostgreSQL em execução
 
 ## Como rodar localmente
 
-### Pre-requisitos
+### 1. Clone o repositório
 
-- Java 17+
-- PostgreSQL
+```bash
+git clone <url-do-repositorio>
+cd crypto-portfolio
+```
 
-### Configuracao
+### 2. Configure as propriedades locais
 
-O projeto usa o profile `local` por padrao:
+O projeto usa o profile `local` por padrão:
 
 ```properties
 spring.profiles.active=${SPRING_PROFILES_ACTIVE:local}
 ```
 
-Crie o arquivo local `src/main/resources/application-local.properties`.
+Use `src/main/resources/application-local.example.properties` como base e crie o arquivo:
 
-Esse arquivo e local, esta no `.gitignore` e nao deve ser enviado ao GitHub.
+```text
+src/main/resources/application-local.properties
+```
 
-Use como base o arquivo `src/main/resources/application-local.example.properties`.
-
-Exemplo:
+Exemplo mínimo:
 
 ```properties
 spring.datasource.password=sua_senha_aqui
@@ -141,20 +94,29 @@ spring.jpa.show-sql=true
 spring.jpa.properties.hibernate.format_sql=true
 ```
 
-Voce tambem pode sobrescrever via variaveis de ambiente definidas em `src/main/resources/application.properties`:
+Esse arquivo está no `.gitignore` e não deve ser versionado.
+
+### 3. Configure o banco de dados
+
+Por padrão, a aplicação espera este banco:
 
 ```properties
 spring.datasource.url=${DATABASE_URL:jdbc:postgresql://localhost:5433/crypto_portfolio}
 spring.datasource.username=${DATABASE_USERNAME:postgres}
 spring.datasource.password=${DATABASE_PASSWORD:}
-
-jwt.secret=${JWT_SECRET}
-jwt.expiration=${JWT_EXPIRATION:86400000}
 ```
 
-### Gerar `jwt.secret`
+Você pode:
 
-No PowerShell:
+- usar esses valores padrão localmente
+- sobrescrever tudo com variáveis de ambiente
+- manter parte da configuração no `application-local.properties`
+
+Observação: o `application.properties` usa `spring.jpa.hibernate.ddl-auto=none`. Para desenvolvimento local, defina `spring.jpa.hibernate.ddl-auto=update` no profile local.
+
+### 4. Gere uma chave JWT
+
+Exemplo no PowerShell:
 
 ```powershell
 $bytes = New-Object byte[] 64
@@ -162,17 +124,9 @@ $bytes = New-Object byte[] 64
 [Convert]::ToBase64String($bytes)
 ```
 
-### Banco de dados
+Use o valor gerado em `jwt.secret` ou na variável `JWT_SECRET`.
 
-O arquivo base usa:
-
-```properties
-spring.jpa.hibernate.ddl-auto=none
-```
-
-Para desenvolvimento local, use `spring.jpa.hibernate.ddl-auto=update` no seu `application-local.properties`.
-
-### Executar
+### 5. Inicie a aplicação
 
 No Windows:
 
@@ -180,29 +134,32 @@ No Windows:
 .\mvnw.cmd spring-boot:run
 ```
 
-Ou gerar o `.jar`:
+Para gerar e executar o `.jar`:
 
 ```powershell
 .\mvnw.cmd clean package
 java -jar target\crypto-portfolio-0.0.1-SNAPSHOT.jar
 ```
 
-## Integracao com frontend
+## Documentação da API
 
-- todas as rotas protegidas exigem `Authorization: Bearer <token>`
-- `GET /assets` deve ser usado para popular o select de ativos no frontend
-- o valor enviado na criacao da transacao continua sendo `assetId`
-- o frontend deve enviar `coinGeckoId` ao criar ou editar ativos
+Com a aplicação em execução:
 
-Exemplo de header autenticado:
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
-```text
-Authorization: Bearer SEU_TOKEN
-```
+Fluxo recomendado para testar:
 
-## Exemplos
+1. Crie um usuário em `POST /auth/register`
+2. Faça login em `POST /auth/login`
+3. Copie o `token` retornado
+4. Clique em `Authorize` no Swagger
+5. Cole apenas o JWT
+6. Teste as rotas protegidas
 
-### Registro
+## Exemplos de uso
+
+### Registrar usuário
 
 `POST /auth/register`
 
@@ -214,17 +171,7 @@ Authorization: Bearer SEU_TOKEN
 }
 ```
 
-Resposta:
-
-```json
-{
-  "id": 1,
-  "name": "Lucas",
-  "email": "lucas@email.com"
-}
-```
-
-### Login
+### Fazer login
 
 `POST /auth/login`
 
@@ -235,7 +182,7 @@ Resposta:
 }
 ```
 
-Resposta:
+Resposta esperada:
 
 ```json
 {
@@ -248,52 +195,21 @@ Resposta:
 }
 ```
 
-### Listar ativos
-
-`GET /assets`
-
-Resposta:
-
-```json
-[
-  {
-    "id": 1,
-    "symbol": "BTC",
-    "name": "Bitcoin",
-    "coinGeckoId": "bitcoin"
-  }
-]
-```
-
 ### Criar ativo
 
 `POST /assets`
 
 ```json
 {
-  "symbol": "DOGE",
-  "name": "Dogecoin",
-  "coinGeckoId": "dogecoin"
+  "symbol": "BTC",
+  "name": "Bitcoin",
+  "coinGeckoId": "bitcoin"
 }
 ```
 
-### Atualizar ativo
-
-`PATCH /assets/1`
-
-```json
-{
-  "symbol": "SOL",
-  "name": "Solana",
-  "coinGeckoId": "solana"
-}
-```
-
-### Criar transacao
+### Criar transação
 
 `POST /transactions?assetId=1`
-
-Body:
 
 ```json
 {
@@ -303,34 +219,11 @@ Body:
 }
 ```
 
-### Atualizar transacao
-
-`PATCH /transactions/1`
-
-```json
-{
-  "assetId": 1,
-  "type": "SELL",
-  "quantity": 0.1,
-  "price": 65000
-}
-```
-
-### Atualizar usuario autenticado
-
-`PATCH /users/me`
-
-```json
-{
-  "name": "Lucas Silva"
-}
-```
-
-Se o email for alterado, a resposta retorna um novo token JWT.
-
-### Portfolio
+### Consultar portfólio
 
 `GET /portfolio/me`
+
+Resposta de exemplo:
 
 ```json
 [
@@ -348,6 +241,14 @@ Se o email for alterado, a resposta retorna um novo token JWT.
   }
 ]
 ```
+
+## Integração com frontend
+
+- as rotas protegidas exigem `Authorization: Bearer <token>`
+- `GET /assets` pode ser usado para popular a lista de ativos no cliente
+- a criação de transação recebe o ativo por query param: `assetId`
+- ao criar ou editar um ativo, o frontend deve enviar `coinGeckoId`
+- o CORS está liberado para `http://localhost:5173` e `http://127.0.0.1:5173`
 
 ## Estrutura do projeto
 
@@ -369,11 +270,4 @@ src/main/java/com/lucas/crypto_portfolio
 
 ## Status
 
-Projeto desenvolvido como portfolio para demonstrar:
-
-- construcao de API REST com Spring Boot
-- autenticacao com JWT
-- boas praticas de organizacao em camadas
-- integracao com API externa
-- calculos financeiros
-- documentacao com Swagger
+Projeto desenvolvido como portfólio para demonstrar construção de API REST com Spring Boot, autenticação com JWT, integração com API externa e organização em camadas.
